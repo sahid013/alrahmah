@@ -131,6 +131,7 @@ export function StripePayment({
   captchaToken,
   onRetry,
   onPaid,
+  onShown,
 }: {
   request: DonationRequest;
   /** Daily causes: "night" or "day" (for the button). */
@@ -140,6 +141,8 @@ export function StripePayment({
   /** Starts again with a fresh check, when the session couldn't start. */
   onRetry: () => void;
   onPaid: (result: PaidResult) => void;
+  /** Stripe's payment form has loaded (the step counter's `payment_shown`). */
+  onShown?: () => void;
 }) {
   // One session per mount; the promises are created once. If the session can't start, both
   // reject and Stripe's provider shows the error.
@@ -154,16 +157,16 @@ export function StripePayment({
   const options = useMemo(
     () => ({
       clientSecret,
-      // Prefill the billing address from the Details step. The email is already set on the
-      // session server-side (customer_email), so it is not repeated.
+      // Prefill the billing name, country (UK) and, with Gift Aid, the postcode from the Details
+      // step. The email is already set on the session server-side (customer_email), so it is
+      // not repeated. The house number alone isn't a billing address line, so it isn't passed.
       defaultValues: {
         billingAddress: {
           name: `${request.donor.firstName} ${request.donor.lastName}`,
           address: {
-            country: request.donor.country,
-            line1: request.donor.address.split('\n')[0] ?? null,
-            city: request.donor.city,
-            postal_code: request.donor.postcode,
+            country: request.donor.country ?? 'GB',
+            ...(request.donor.postcode && { postal_code: request.donor.postcode }),
+            ...(request.donor.city && { city: request.donor.city }),
           },
         },
       },
@@ -188,6 +191,7 @@ export function StripePayment({
         eventId={eventId}
         onRetry={onRetry}
         onPaid={onPaid}
+        onShown={onShown}
       />
     </CheckoutElementsProvider>
   );
@@ -199,6 +203,7 @@ function PaymentForm({
   eventId,
   onRetry,
   onPaid,
+  onShown,
 }: {
   request: DonationRequest;
   unit?: 'night' | 'day' | 'Friday';
@@ -206,6 +211,8 @@ function PaymentForm({
   eventId: Promise<string>;
   onRetry: () => void;
   onPaid: (result: PaidResult) => void;
+  /** Stripe's payment form has loaded (the step counter's `payment_shown`). */
+  onShown?: () => void;
 }) {
   const state = useCheckoutElements();
   const [busy, setBusy] = useState(false);
@@ -263,7 +270,10 @@ function PaymentForm({
       >
         <PaymentElement
           options={{ layout: 'tabs' }}
-          onReady={() => setReady(true)}
+          onReady={() => {
+            setReady(true);
+            onShown?.();
+          }}
           onLoadError={() =>
             setLoadError('The payment options couldn’t load. Check your connection.')
           }

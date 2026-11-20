@@ -40,25 +40,33 @@ describe('donation request', () => {
     expect(donationRequestSchema.safeParse(valid).success).toBe(true);
   });
 
-  it('requires the core details', () => {
+  it('requires name and email only; phone is optional but checked when given', () => {
     const errors = errorsOf({
       ...valid,
-      donor: { ...donor, firstName: '', address: '', city: '', email: 'x', phone: '12' },
+      donor: { type: 'personal', firstName: '', lastName: 'Ahmed', email: 'x', phone: '12' },
     });
     expect(Object.keys(errors).sort()).toEqual(
-      ['donor.address', 'donor.city', 'donor.email', 'donor.firstName', 'donor.phone'].sort(),
+      ['donor.email', 'donor.firstName', 'donor.phone'].sort(),
     );
+    const simple = { type: 'personal', firstName: 'Aisha', lastName: 'Ahmed', email: 'a@b.co' };
+    expect(errorsOf({ ...valid, donor: simple })).toEqual({});
   });
 
-  it('checks UK postcodes but accepts any postcode elsewhere', () => {
-    expect(errorsOf({ ...valid, donor: { ...donor, postcode: '7221' } })['donor.postcode']).toMatch(
-      /UK postcode/,
-    );
-    const abroad = { ...donor, country: 'BD', postcode: '7221' };
-    expect(errorsOf({ ...valid, donor: abroad })).toEqual({});
+  it('asks for a house name or number and UK postcode only with Gift Aid', () => {
+    const simple = { type: 'personal', firstName: 'Aisha', lastName: 'Ahmed', email: 'a@b.co' };
+    const giftAid = { declared: true };
+    expect(Object.keys(errorsOf({ ...valid, donor: simple, giftAid })).sort()).toEqual([
+      'donor.address',
+      'donor.postcode',
+    ]);
     expect(
-      errorsOf({ ...valid, donor: { ...donor, country: 'XX' } })['donor.country'],
-    ).toBeDefined();
+      errorsOf({ ...valid, donor: { ...simple, address: '6', postcode: '7221' }, giftAid })[
+        'donor.postcode'
+      ],
+    ).toMatch(/UK postcode/);
+    expect(
+      errorsOf({ ...valid, donor: { ...simple, address: '6', postcode: 'LS7 3JB' }, giftAid }),
+    ).toEqual({});
   });
 
   it('needs an organisation name for Corporate / Group', () => {

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import Stripe from 'stripe';
 import { noteFailedAttempt } from '@/lib/giving/protection';
 import { recordStripeEvent } from '@/lib/giving/record';
+import { recordPaidStep } from '@/lib/giving/form-steps-server';
 import { sendReceiptSafely } from '@/lib/giving/receipt';
 import { serverEventFor } from '@/lib/giving/server-events';
 import type { DailyPlan } from '@/lib/giving/schedule';
@@ -17,7 +18,8 @@ import { webhookSecrets } from '@/lib/giving/stripe-mode';
  * checkout.session.async_payment_failed, invoice.paid, invoice.payment_failed, charge.refunded,
  * customer.subscription.deleted, payment_intent.payment_failed, setup_intent.setup_failed (the
  * last two, with invoice.payment_failed, count declined cards: `lib/giving/protection.ts`). Donations are recorded in Supabase (`lib/giving/record.ts`),
- * the donor gets a receipt email (`lib/giving/receipt.ts`), then it's reported to Meta (`lib/giving/server-events.ts`); a Meta failure is logged, never retried
+ * the donor gets a receipt email (`lib/giving/receipt.ts`), the step counter gets its `paid` row
+ * (`lib/giving/form-steps-server.ts`), then it's reported to Meta (`lib/giving/server-events.ts`); a Meta failure is logged, never retried
  * through Stripe, so it can't hold up recording.
  */
 export async function POST(request: NextRequest) {
@@ -75,6 +77,7 @@ export async function POST(request: NextRequest) {
 
   // The donor's receipt email (first successful payment only; never fails the webhook).
   await sendReceiptSafely(event, plan);
+  await recordPaidStep(event);
 
   try {
     const server = await serverEventFor(event, plan);

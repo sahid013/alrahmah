@@ -2,7 +2,9 @@ import { notFound } from 'next/navigation';
 import { ArrowRightIcon } from '@/components/icons';
 import { ButtonLink } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
+import { CauseHeader } from '@/components/giving/cause-header';
 import { DonationFlow } from '@/components/giving/donation-flow';
+import { causeHeaders } from '@/lib/giving/content';
 import { isCauseVisible, loadDonations, loadVisibleDonations } from '@/lib/donations/repository';
 import { dailyStatus } from '@/lib/giving/schedule';
 import { buildMetadata } from '@/lib/seo';
@@ -75,8 +77,12 @@ export default async function DonateCausePage({ params }: PageProps<'/donate/[sl
   const { programs: shown } = await loadVisibleDonations();
   return (
     <>
-      {/* The flow's visible headings are the panel and the current step; this names the page. */}
-      <h1 className="sr-only">Donate to {program.title}</h1>
+      {causeHeaders[program.id] ? (
+        <CauseHeader causeId={program.id} />
+      ) : (
+        // The flow's visible headings are the panel and the current step; this names the page.
+        <h1 className="sr-only">Donate to {program.title}</h1>
+      )}
       <DonationFlow program={program} canChangeCause={shown.length > 1} />
     </>
   );

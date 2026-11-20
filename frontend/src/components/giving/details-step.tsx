@@ -1,27 +1,25 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { GIFT_AID, MARKETING_CONSENT } from '@/lib/giving/consent';
-import { COUNTRY_OPTIONS, UK } from '@/lib/giving/countries';
 import {
   DONOR_TYPE_LABELS,
   DONOR_TYPES,
   formatGbp,
   giftAidBonus,
+  isUkPostcode,
   normalisePostcode,
   type Donor,
   type DonorType,
 } from '@/lib/giving/types';
-import {
-  GiveField,
-  GiveInput,
-  GiveSelect,
-  GiveTextarea,
-  StepTitle,
-  PrivacyNoticeLink,
-} from './fields';
+import { GiveField, GiveInput, GiveSelect, StepTitle, PrivacyNoticeLink } from './fields';
 
 /** Text inputs for the donor fields, keyed by name. */
 type TextKey = Exclude<keyof Donor, 'type' | 'country'>;
 
+/**
+ * Step 2 (simpler form, marketing team, November 2026): name and email for everyone, phone
+ * optional, then Gift Aid straight after; the home address (house name or number and postcode)
+ * only appears once Gift Aid is ticked, as HMRC needs it. No country: Gift Aid addresses are UK.
+ */
 export function DetailsStep({
   donor,
   marketingConsent,
@@ -50,9 +48,8 @@ export function DetailsStep({
     'aria-invalid': !!err(key),
     'aria-required': required,
     onChange: (e: { target: { value: string } }) =>
-      onDonor({ [key]: required ? e.target.value : e.target.value || undefined }),
+      onDonor({ [key]: e.target.value || (required ? '' : undefined) }),
   });
-  const uk = donor.country === UK;
   const personal = donor.type === 'personal';
 
   return (
@@ -98,56 +95,22 @@ export function DetailsStep({
           <GiveInput autoComplete="family-name" {...text('lastName')} />
         </GiveField>
 
-        <GiveField label="Address" required error={err('address')} className="sm:col-span-2">
-          <GiveTextarea autoComplete="street-address" rows={3} {...text('address')} />
-        </GiveField>
-
-        <GiveField label="Country" required error={err('country')}>
-          <GiveSelect
-            autoComplete="country"
-            value={donor.country}
-            aria-invalid={!!err('country')}
-            onChange={(e) => onDonor({ country: e.target.value })}
-          >
-            {COUNTRY_OPTIONS.map(([code, name]) => (
-              <option key={code} value={code}>
-                {name}
-              </option>
-            ))}
-          </GiveSelect>
-        </GiveField>
-        <GiveField label={uk ? 'Postcode' : 'Postal / ZIP code'} required error={err('postcode')}>
-          <GiveInput
-            autoComplete="postal-code"
-            {...text('postcode')}
-            onBlur={(e) =>
-              uk && e.target.value && onDonor({ postcode: normalisePostcode(e.target.value) })
-            }
-            className="font-ui uppercase"
-          />
-        </GiveField>
-
-        <GiveField label="Town / City" required error={err('city')}>
-          <GiveInput autoComplete="address-level2" {...text('city')} />
-        </GiveField>
-        <GiveField label={uk ? 'County' : 'State / Province'} optional>
-          <GiveInput autoComplete="address-level1" {...text('region', false)} />
-        </GiveField>
-
+        {/* Phones: Email after Phone, so Gift Aid comes straight after Email (marketing team). */}
         <GiveField
           label="Email"
           required
           hint="We'll email your receipt here."
           error={err('email')}
+          className="max-sm:order-1"
         >
           <GiveInput type="email" autoComplete="email" {...text('email')} />
         </GiveField>
-        <GiveField label="Phone" required error={err('phone')}>
+        <GiveField label="Phone" optional error={err('phone')}>
           <GiveInput
             type="tel"
             autoComplete="tel"
             placeholder="07700 900123"
-            {...text('phone')}
+            {...text('phone', false)}
             className="font-ui"
           />
         </GiveField>
@@ -183,6 +146,30 @@ export function DetailsStep({
             <p>{GIFT_AID.taxpayer}</p>
             {giftAid && <p>{GIFT_AID.changes}</p>}
           </div>
+
+          {giftAid && (
+            <div className="grid gap-6 pt-3 sm:grid-cols-2">
+              <GiveField label="House name or number" required error={err('address')}>
+                <GiveInput autoComplete="address-line1" {...text('address')} />
+              </GiveField>
+              <GiveField label="Postcode" required error={err('postcode')}>
+                <GiveInput
+                  autoComplete="postal-code"
+                  {...text('postcode')}
+                  onBlur={(e) =>
+                    e.target.value && onDonor({ postcode: normalisePostcode(e.target.value) })
+                  }
+                  className="font-ui uppercase"
+                />
+                {!err('postcode') && (
+                  <PostcodeCheck
+                    postcode={donor.postcode ?? ''}
+                    onTown={(city) => onDonor({ city })}
+                  />
+                )}
+              </GiveField>
+            </div>
+          )}
         </section>
       )}
 
@@ -225,5 +212,60 @@ function Checkbox({
       </label>
       {error && <p className="mt-1.5 text-sm text-error-300">{error}</p>}
     </div>
+  );
+}
+
+type Lookup = { postcode: string; town?: string; found: boolean };
+
+/**
+ * Looks the postcode up once it's complete (`/api/giving/postcode`, open data from
+ * postcodes.io, asked by the server so the donor's browser doesn't contact anyone else) and
+ * shows its town, so the donor can see it's right. The town is saved with the address. If the
+ * lookup can't be done, nothing is shown and the form carries on.
+ */
+function PostcodeCheck({
+  postcode,
+  onTown,
+}: {
+  postcode: string;
+  onTown: (town: string | undefined) => void;
+}) {
+  const [lookup, setLookup] = useState<Lookup>();
+  const complete = isUkPostcode(postcode) ? normalisePostcode(postcode) : undefined;
+
+  useEffect(() => {
+    if (!complete) return;
+    const controller = new AbortController();
+    fetch(`/api/giving/postcode?postcode=${encodeURIComponent(complete)}`, {
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        if (res.status === 404) return { postcode: complete, found: false };
+        if (!res.ok) return undefined;
+        const { town } = (await res.json()) as { town?: string };
+        return { postcode: complete, town, found: true };
+      })
+      .then((result) => {
+        setLookup(result);
+        onTown(result?.town);
+      })
+      .catch(() => {
+        /* aborted or offline: no check shown */
+      });
+    return () => controller.abort();
+    // onTown changes every render; the lookup only depends on the postcode.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [complete]);
+
+  if (!complete || lookup?.postcode !== complete) return null;
+  return lookup.found ? (
+    <span className="mt-1.5 block text-sm text-secondary-300" role="status">
+      ✓ {lookup.town ? `${lookup.town}, ` : ''}
+      <span className="font-ui">{complete}</span>
+    </span>
+  ) : (
+    <span className="mt-1.5 block text-sm text-error-300" role="status">
+      We couldn&apos;t find this postcode. Please check it.
+    </span>
   );
 }

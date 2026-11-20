@@ -90,19 +90,27 @@ export function DonationDetail({
                   {d.donor.email}
                 </a>
               </Row>
-              <Row label="Phone">
-                <span className="font-ui">{d.donor.phone}</span>
-              </Row>
+              {d.donor.phone && (
+                <Row label="Phone">
+                  <span className="font-ui">{d.donor.phone}</span>
+                </Row>
+              )}
             </Section>
-            <Section title="Address">
-              <Row label="Address">{d.donor.address}</Row>
-              <Row label="Town / City">{d.donor.city}</Row>
-              {d.donor.region && <Row label="County / State">{d.donor.region}</Row>}
-              <Row label="Postcode">
-                <span className="font-ui">{d.donor.postcode}</span>
-              </Row>
-              <Row label="Country">{countryName(d.donor.country)}</Row>
-            </Section>
+            {/* Only Gift Aid donors give an address since November 2026 (house name or number and
+                postcode); older donations have the full address. */}
+            {(d.donor.address || d.donor.postcode) && (
+              <Section title="Address">
+                {d.donor.address && <Row label="Address">{d.donor.address}</Row>}
+                {d.donor.city && <Row label="Town / City">{d.donor.city}</Row>}
+                {d.donor.region && <Row label="County / State">{d.donor.region}</Row>}
+                {d.donor.postcode && (
+                  <Row label="Postcode">
+                    <span className="font-ui">{d.donor.postcode}</span>
+                  </Row>
+                )}
+                {d.donor.country && <Row label="Country">{countryName(d.donor.country)}</Row>}
+              </Section>
+            )}
             <Section title="Gift Aid & consent">
               <Row label="Gift Aid">
                 {d.giftAid

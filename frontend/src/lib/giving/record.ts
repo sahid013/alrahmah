@@ -33,7 +33,6 @@ const opt = (v: string | undefined) => (v ? v : undefined);
 
 /** The donor as the donation form collected them; `id` groups gifts by person (their email). */
 function donorFrom(m: Meta, email: string | null | undefined) {
-  const address = m.donor_address ?? '';
   const mail = (email ?? m.donor_email ?? '').trim();
   return {
     id: mail.toLowerCase() || `stripe:${m.donor_first_name}-${m.donor_last_name}`,
@@ -41,13 +40,14 @@ function donorFrom(m: Meta, email: string | null | undefined) {
     ...(opt(m.donor_organisation) && { organisation: m.donor_organisation }),
     firstName: m.donor_first_name ?? '',
     lastName: m.donor_last_name ?? '',
-    address,
-    country: m.donor_country_code || 'GB',
-    postcode: m.donor_postcode ?? '',
-    city: m.donor_city ?? '',
+    // Only Gift Aid donors give an address since November 2026 (country GB, set with it).
+    ...(opt(m.donor_address) && { address: m.donor_address }),
+    ...(opt(m.donor_country_code) && { country: m.donor_country_code }),
+    ...(opt(m.donor_postcode) && { postcode: m.donor_postcode }),
+    ...(opt(m.donor_city) && { city: m.donor_city }),
     ...(opt(m.donor_region) && { region: m.donor_region }),
     email: mail,
-    phone: m.donor_phone ?? '',
+    ...(opt(m.donor_phone) && { phone: m.donor_phone }),
   };
 }
 

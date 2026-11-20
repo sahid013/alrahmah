@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { SOURCE_LIMITS } from './source-limits';
-import { COUNTRY_CODES, UK } from './countries';
+import { COUNTRY_CODES } from './countries';
 
 /**
  * Public donation form contract. The browser sends a `DonationRequest` to the backend, which
@@ -39,6 +39,7 @@ export const MAX_AMOUNT = 25_000;
 
 /** Full UK postcode, e.g. "LS7 3JB" (any spacing/case). */
 const UK_POSTCODE = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i;
+export const isUkPostcode = (v: string) => UK_POSTCODE.test(v.trim());
 export const normalisePostcode = (value: string) => {
   const compact = value.replace(/\s+/g, '').toUpperCase();
   return compact.length > 3 ? `${compact.slice(0, -3)} ${compact.slice(-3)}` : compact;
@@ -71,25 +72,38 @@ export const DONOR_TYPE_LABELS: Record<DonorType, string> = {
   organisation: 'Corporate / Group',
 };
 
-/** Donor fields as collected by the donation form (also the dashboard's donor record). */
+/**
+ * Donor fields as collected by the donation form (also the dashboard's donor record). Since
+ * November 2026 (marketing team, Irfan's approval) the form asks everyone only for name and email,
+ * with phone optional; the home address (house name or number and postcode, UK) is asked only
+ * when Gift Aid is ticked, as HMRC needs it (`checkGiftAid`). Country is no longer asked: Gift
+ * Aid addresses are UK (`country` GB, set by the server). Older donations carry a full address,
+ * town, county and country, so those fields stay, optional.
+ */
 export const donorFields = z.object({
   type: z.enum(DONOR_TYPES),
   /** Company, mosque committee, school or group name (Corporate / Group only). */
   organisation: z.string().trim().max(100).optional(),
   firstName: z.string().trim().min(1, 'Enter your first name').max(60),
   lastName: z.string().trim().min(1, 'Enter your last name').max(60),
-  address: z.string().trim().min(1, 'Enter your address').max(300),
+  /** Gift Aid: house name or number. Older donations: the full address. */
+  address: z.string().trim().max(300).optional(),
   /** ISO 3166-1 alpha-2 code, e.g. GB. */
-  country: z.string().refine((c) => COUNTRY_CODES.has(c), 'Choose your country'),
-  postcode: z.string().trim().min(1, 'Enter your postcode').max(12),
-  city: z.string().trim().min(1, 'Enter your town or city').max(60),
-  /** County (UK, optional) or state / province (elsewhere). */
+  country: z
+    .string()
+    .refine((c) => COUNTRY_CODES.has(c), 'Choose your country')
+    .optional(),
+  postcode: z.string().trim().max(12).optional(),
+  /** From the postcode lookup (Gift Aid), or typed on older donations. */
+  city: z.string().trim().max(60).optional(),
+  /** County (UK, optional) or state / province (elsewhere), older donations only. */
   region: z.string().trim().max(60).optional(),
   email: z.email('Enter a valid email address'),
   phone: z
     .string()
     .trim()
-    .regex(/^\+?[\d\s()-]{7,20}$/, 'Enter a valid phone number'),
+    .regex(/^\+?[\d\s()-]{7,20}$/, 'Enter a valid phone number')
+    .optional(),
 });
 
 export const donorSchema = donorFields.superRefine((d, ctx) => {
@@ -99,8 +113,6 @@ export const donorSchema = donorFields.superRefine((d, ctx) => {
       path: ['organisation'],
       message: 'Enter the organisation name',
     });
-  if (d.country === UK && !UK_POSTCODE.test(d.postcode))
-    ctx.addIssue({ code: 'custom', path: ['postcode'], message: 'Enter a full UK postcode' });
 });
 export type Donor = z.infer<typeof donorSchema>;
 
@@ -138,18 +150,39 @@ const detailsShape = {
   /** Opt-in to email updates (unticked by default, separate from the donation). */
   marketingConsent: z.boolean(),
   source: sourceSchema.optional(),
+  /** The form's random attempt id, for the anonymous step counter (`form-steps.ts`). */
+  journey: z.string().max(64).optional(),
 };
 
-/** Gift Aid is for individual taxpayers only, not companies or groups. */
+/**
+ * Gift Aid is for individual taxpayers only, not companies or groups, and needs the donor's home
+ * address: house name or number and a UK postcode (what HMRC's schedule asks for).
+ */
 const checkGiftAid = (
-  r: { donor: { type: DonorType }; giftAid: { declared: boolean } },
+  r: {
+    donor: { type: DonorType; address?: string; postcode?: string };
+    giftAid: { declared: boolean };
+  },
   ctx: z.RefinementCtx,
 ) => {
-  if (r.giftAid.declared && r.donor.type !== 'personal')
+  if (!r.giftAid.declared) return;
+  if (r.donor.type !== 'personal')
     ctx.addIssue({
       code: 'custom',
       path: ['giftAid', 'declared'],
       message: 'Gift Aid can only be added to personal donations',
+    });
+  if (!r.donor.address)
+    ctx.addIssue({
+      code: 'custom',
+      path: ['donor', 'address'],
+      message: 'Enter your house name or number',
+    });
+  if (!UK_POSTCODE.test(r.donor.postcode ?? ''))
+    ctx.addIssue({
+      code: 'custom',
+      path: ['donor', 'postcode'],
+      message: r.donor.postcode ? 'Enter a full UK postcode' : 'Enter your postcode',
     });
 };
 

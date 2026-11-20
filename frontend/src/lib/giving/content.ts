@@ -21,3 +21,21 @@ export const donatePanel = {
   },
   closing: 'Jazakum Allahu khairan',
 };
+
+/**
+ * A header above the donation form, for causes that have one (Irfan's approved wording,
+ * November 2026: Masjid Expansion only). `highlight` is shown in the numbers font, as it's
+ * the figure and date to read precisely.
+ */
+export const causeHeaders: Record<
+  string,
+  { title: string; before: string; highlight: string; after: string }
+> = {
+  'masjid-expansion': {
+    title: 'Make Space for Rahmah',
+    before: '',
+    highlight: '£200,000 by 31 December',
+    after:
+      ' secures the leasehold on our target property - the next milestone towards our new home.',
+  },
+};

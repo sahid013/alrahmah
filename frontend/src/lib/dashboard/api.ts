@@ -10,6 +10,7 @@ import type {
 import type { ContactMessage, MessageStatus } from '@/lib/contact/types';
 import type { KhutbahEntry } from '@/lib/khutbahs/types';
 import type { MailingContact } from '@/lib/mailing-list/types';
+import type { FormStepRecord } from './form-steps';
 import type { Campaign, DashboardEvent, Donation, DonationQuery, PrayerDay } from './types';
 
 /**
@@ -116,5 +117,12 @@ export interface DashboardApi {
     list(): Promise<MailingContact[]>;
     setSubscribed(email: string, subscribed: boolean): Promise<void>;
     remove(email: string): Promise<void>;
+  };
+  /**
+   * The donation form's anonymous step counter (Supabase `form_steps`, `lib/giving/form-steps.ts`):
+   * read only, oldest first, between two ISO times (`to` excluded).
+   */
+  formSteps: {
+    list(from: string, to: string): Promise<FormStepRecord[]>;
   };
 }

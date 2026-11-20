@@ -50,7 +50,7 @@ export const donationColumns = (campaigns: Campaign[]): CsvColumn<Donation>[] =>
     { header: 'Town / City', value: (d) => d.donor.city },
     { header: 'County / State', value: (d) => d.donor.region },
     { header: 'Postcode', value: (d) => d.donor.postcode },
-    { header: 'Country', value: (d) => countryName(d.donor.country) },
+    { header: 'Country', value: (d) => d.donor.country && countryName(d.donor.country) },
     { header: 'Campaign', value: (d) => title.get(d.campaignId) ?? d.campaignId },
     {
       header: 'Type',
@@ -82,7 +82,7 @@ export const donorColumns: CsvColumn<DonorSummary>[] = [
   { header: 'Town / City', value: (d) => d.city },
   { header: 'County / State', value: (d) => d.region },
   { header: 'Postcode', value: (d) => d.postcode },
-  { header: 'Country', value: (d) => countryName(d.country) },
+  { header: 'Country', value: (d) => d.country && countryName(d.country) },
   { header: 'Donations', value: (d) => d.donations },
   { header: 'Total (GBP)', value: (d) => money(d.total) },
   { header: 'First gift', value: (d) => d.firstGift },
@@ -174,10 +174,15 @@ export const giftAidColumns: CsvColumn<Donation>[] = [
   { header: 'Title', value: () => '' },
   { header: 'First name or initial', value: (d) => clip(d.donor.firstName, 35) },
   { header: 'Last name', value: (d) => clip(d.donor.lastName, 35) },
-  { header: 'House name or number', value: (d) => clip(houseFromAddress(d.donor.address), 40) },
+  {
+    header: 'House name or number',
+    value: (d) => clip(houseFromAddress(d.donor.address ?? ''), 40),
+  },
   {
     header: 'Postcode',
-    value: (d) => (d.donor.country === 'GB' ? d.donor.postcode.toUpperCase() : 'X'),
+    // Gift Aid addresses are UK ones since the form stopped asking for a country (November 2026).
+    value: (d) =>
+      (d.donor.country ?? 'GB') === 'GB' ? (d.donor.postcode ?? '').toUpperCase() : 'X',
   },
   { header: 'Aggregated donations', value: () => '' },
   { header: 'Sponsored event', value: () => '' },

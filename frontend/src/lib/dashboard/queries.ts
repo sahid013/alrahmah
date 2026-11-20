@@ -46,12 +46,12 @@ export interface DonorSummary {
   type: Donation['donor']['type'];
   organisation?: string;
   email: string;
-  phone: string;
-  address: string;
-  city: string;
+  phone?: string;
+  address?: string;
+  city?: string;
   region?: string;
-  postcode: string;
-  country: string;
+  postcode?: string;
+  country?: string;
   donations: number;
   total: number;
   firstGift: string;

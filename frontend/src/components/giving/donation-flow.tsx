@@ -6,9 +6,9 @@ import { ArrowRightIcon, ChevronIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
 import type { DonationProgram } from '@/lib/donations/types';
-import { UK } from '@/lib/giving/countries';
 import { nextPaymentDate } from '@/lib/giving/confirmation';
 import { readSource } from '@/lib/giving/attribution';
+import { sendFormStep } from '@/lib/giving/form-steps';
 import { paymentsMode, previewPay, referenceFromSession } from '@/lib/giving/payments';
 import { nextFridayCharge, remainingCharges, type DailyPlan } from '@/lib/giving/schedule';
 import {
@@ -48,12 +48,7 @@ const EMPTY_DONOR: Donor = {
   type: 'personal',
   firstName: '',
   lastName: '',
-  address: '',
-  country: 'GB',
-  postcode: '',
-  city: '',
   email: '',
-  phone: '',
 };
 
 /**
@@ -100,14 +95,40 @@ export function DonationFlow({
     amount,
     ...(giving.kind === 'per-person' && { people: choice.people }),
     donor: {
-      ...donor,
+      type: donor.type,
+      ...(donor.type === 'organisation' && { organisation: donor.organisation }),
+      firstName: donor.firstName,
+      lastName: donor.lastName,
       email: donor.email.trim(),
-      postcode: donor.country === UK ? normalisePostcode(donor.postcode) : donor.postcode.trim(),
+      ...(donor.phone?.trim() && { phone: donor.phone.trim() }),
+      // The home address only goes with Gift Aid (house name or number, postcode, its town).
+      ...(giftAid &&
+        donor.type === 'personal' && {
+          address: donor.address?.trim() ?? '',
+          postcode: normalisePostcode(donor.postcode ?? ''),
+          ...(donor.city && { city: donor.city }),
+        }),
     },
     marketingConsent,
     giftAid: { declared: giftAid && donor.type === 'personal' },
     // Where the donor came from (UTM / referrer / landing page), read when the request is built.
     ...(typeof window !== 'undefined' && { source: readSource() }),
+    journey: attempt,
+  };
+
+  /** One anonymous row for the step counter (`lib/giving/form-steps.ts`). */
+  const countStep = (step: 'amount_completed' | 'details_completed' | 'payment_shown') => {
+    // Read now: the arrival's tags may be captured after this render's request was built.
+    const source = readSource();
+    sendFormStep({
+      step,
+      cause: program.id,
+      utmSource: source?.utmSource,
+      utmContent: source?.utmContent,
+      frequency: choice.frequency,
+      ...(step !== 'amount_completed' && { giftAid: request.giftAid.declared }),
+      journey: attempt,
+    });
   };
 
   useEffect(() => {
@@ -127,7 +148,8 @@ export function DonationFlow({
       event_id: eventId,
       ...donationParams(program.id, giving, choice.frequency, amount),
     });
-    const { donor, source, ...donation } = request;
+    const { donor, ...donation } = request;
+    const source = readSource();
     void fetch('/api/giving/event', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -192,12 +214,16 @@ export function DonationFlow({
       const r = amountSchema.safeParse(request);
       if (!r.success) return setErrors(fieldErrors(r.error));
       trackStep('InitiateCheckout');
+      countStep('amount_completed');
       return goTo(1);
     }
     if (step === 1) {
       const r = detailsSchema.safeParse(request);
       if (!r.success) return setErrors(fieldErrors(r.error));
       trackStep('AddPaymentInfo');
+      countStep('details_completed');
+      // Without Stripe (preview) the step itself is all there is to show.
+      if (!stripeMode) countStep('payment_shown');
       return goTo(2);
     }
     if (step === 2) {
@@ -356,6 +382,7 @@ export function DonationFlow({
                               captchaToken={captchaToken}
                               onRetry={retry}
                               onPaid={paid}
+                              onShown={() => countStep('payment_shown')}
                             />
                           )}
                         </HumanCheck>

@@ -7,7 +7,7 @@ import { siteConfig } from '@/config/site';
  * the code: a new service that receives personal data needs a row in `PRIVACY_PROVIDERS`, and
  * anything stored in the browser goes on `/cookies` (`lib/consent/cookie-list.ts`).
  */
-export const PRIVACY_UPDATED = '4 November 2026';
+export const PRIVACY_UPDATED = '20 November 2026';
 
 export interface PrivacySection {
   id: string;
@@ -24,7 +24,7 @@ export const PRIVACY_USES: PrivacySection[] = [
     id: 'donations',
     title: 'When you donate',
     paragraphs: [
-      'We collect your name, email address, phone number, postal address, country, whether you give as an individual or for an organisation, the amount, cause and how often you give. We use these to take your donation, send your receipt, look after regular gifts (for example if a payment fails or you ask to cancel) and keep the financial records a charity must keep.',
+      'We collect your name, email address, your phone number if you give it, whether you give as an individual or for an organisation, the amount, cause and how often you give. We only ask for your address if you add Gift Aid. We use these to take your donation, send your receipt, look after regular gifts (for example if a payment fails or you ask to cancel) and keep the financial records a charity must keep.',
       'Your card or bank details go straight to Stripe, our payment provider. We never see or store them.',
       'Lawful basis: taking and recording your donation is necessary for the donation you asked us to process (contract), and keeping financial records is a legal obligation.',
     ],
@@ -33,7 +33,7 @@ export const PRIVACY_USES: PrivacySection[] = [
     id: 'gift-aid',
     title: 'Gift Aid',
     paragraphs: [
-      'If you add Gift Aid, we keep your declaration (its exact wording and the date you made it) with your name, home address and donations, and send the details HMRC needs to claim the tax back.',
+      'If you add Gift Aid, we ask for your home address (house name or number and postcode; we look the postcode up to check it and show its town), and keep your declaration (its exact wording and the date you made it) with your name, address and donations, and send the details HMRC needs to claim the tax back.',
       'Lawful basis: legal obligation. HMRC requires charities to keep Gift Aid records, so we keep them for at least six years after the claim.',
     ],
   },
@@ -41,7 +41,7 @@ export const PRIVACY_USES: PrivacySection[] = [
     id: 'updates',
     title: 'Email updates',
     paragraphs: [
-      `If you tick "Keep me updated" when you donate, we add your name, email address, town and country to our mailing list, with a record of when and how you agreed, and email you about ${name} news, events and appeals.`,
+      `If you tick "Keep me updated" when you donate, we add your name and email address (and your town, if you gave your address for Gift Aid) to our mailing list, with a record of when and how you agreed, and email you about ${name} news, events and appeals.`,
       'Lawful basis: your consent. You can unsubscribe at any time by replying to one of our emails or writing to us, and we keep a record that you did.',
     ],
   },
@@ -58,6 +58,7 @@ export const PRIVACY_USES: PrivacySection[] = [
     title: 'How you found us',
     paragraphs: [
       'When you donate, we record how you reached the site: the campaign tags in the link you arrived with (for example from one of our adverts, newsletters or WhatsApp messages), the website you came from and the first page you visited. This is saved with your donation, so we know which appeals reach people. Without your consent to "Donation source" cookies nothing is stored in your browser; the tags are only read from the page you arrive on.',
+      'We also count how many people complete each step of the donation form, by the campaign tag they arrived with. These counts are anonymous: they hold the hour, the step, the cause, the campaign tags, how often and whether Gift Aid was added, and a random number for that visit to the form, never your name, email, IP address or a cookie.',
       'Lawful basis: our legitimate interest in knowing which appeals work.',
     ],
   },
@@ -138,6 +139,13 @@ export const PRIVACY_PROVIDERS: PrivacyProvider[] = [
     provider: 'Google (YouTube, Maps)',
     purpose: 'Plays the weekly khutbah and shows our location on the contact page.',
     data: 'IP address and browser details when the player or map loads.',
+  },
+  {
+    service: 'Postcode check',
+    provider: 'postcodes.io (open data from the ONS)',
+    purpose:
+      'Checks the postcode of a Gift Aid address and gives its town. Asked by our server, so your browser and IP address are not shared.',
+    data: 'The postcode only.',
   },
   {
     service: 'Gift Aid claims',

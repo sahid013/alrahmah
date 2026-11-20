@@ -209,7 +209,7 @@ export function DonorsView() {
                     <td className={td}>
                       <span className="block">{d.city}</span>
                       <span className="block font-ui text-xs">
-                        {d.country === UK ? d.postcode : countryName(d.country)}
+                        {d.country && d.country !== UK ? countryName(d.country) : d.postcode}
                       </span>
                     </td>
                     <td className={`${td} font-ui tabular-nums`}>{d.donations}</td>

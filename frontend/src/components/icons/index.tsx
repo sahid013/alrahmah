@@ -301,6 +301,15 @@ export function GridIcon(props: IconProps) {
   );
 }
 
+/** Bars getting shorter: the donation form's step counter (a funnel). */
+export function StepsChartIcon(props: IconProps) {
+  return (
+    <svg {...lineIcon} {...base} {...props}>
+      <path d="M5 27h22M8 27V6M14 27V11M20 27V17M26 27v-5" />
+    </svg>
+  );
+}
+
 export function ClockIcon(props: IconProps) {
   return (
     <svg {...lineIcon} {...base} {...props}>

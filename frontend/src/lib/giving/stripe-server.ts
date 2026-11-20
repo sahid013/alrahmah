@@ -2,7 +2,7 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import Stripe from 'stripe';
 import { isCauseVisible, loadDonations } from '@/lib/donations/repository';
-import { countryName } from './countries';
+import { countryName, UK } from './countries';
 import { chargeFor, DonationInputError } from './causes';
 import { nextFridayCharge, remainingCharges, type DailyPlan } from './schedule';
 import { currentStripeMode, keysFor, modeOfSession, stripeFor } from './stripe-mode';
@@ -34,6 +34,8 @@ const idOf = (v: string | { id: string } | null | undefined) => (typeof v === 's
 function donationMetadata(r: DonationRequest, campaignTitle: string): Stripe.MetadataParam {
   const d = r.donor;
   const s = r.source;
+  // Country isn't asked any more; a Gift Aid address is a UK one.
+  const country = d.country ?? (r.giftAid.declared ? UK : undefined);
   return {
     campaign_id: r.campaignId,
     campaign_title: campaignTitle,
@@ -43,13 +45,13 @@ function donationMetadata(r: DonationRequest, campaignTitle: string): Stripe.Met
     donor_organisation: d.organisation ?? '',
     donor_first_name: d.firstName,
     donor_last_name: d.lastName,
-    donor_phone: d.phone,
-    donor_address: d.address,
-    donor_city: d.city,
+    donor_phone: d.phone ?? '',
+    donor_address: d.address ?? '',
+    donor_city: d.city ?? '',
     donor_region: d.region ?? '',
-    donor_postcode: d.postcode,
-    donor_country: countryName(d.country),
-    donor_country_code: d.country,
+    donor_postcode: d.postcode ?? '',
+    donor_country: country ? countryName(country) : '',
+    donor_country_code: country ?? '',
     donor_email: d.email,
     marketing_consent: r.marketingConsent ? 'yes' : 'no',
     // Gift Aid declaration (personal donations only; the wording is GIFT_AID_TEXT). Regular gifts
@@ -90,6 +92,8 @@ export async function createDonationSession(input: unknown, origin: string, head
   const metadata = {
     ...donationMetadata(r, campaign.title),
     event_id: eventId,
+    // The form's random attempt id: lets the step counter's `paid` row join its journey.
+    journey_id: r.journey ?? '',
     cause: causeParam(campaign.id),
     donation_type: donationTypeParam(r.frequency, campaign.giving),
     ...visitMetadata(visitFrom(headers, r.source), r.source, `${origin}/donate/${campaign.id}`),
@@ -119,13 +123,11 @@ export async function createDonationSession(input: unknown, origin: string, head
       email: d.email,
       name: `${d.firstName} ${d.lastName}`,
       phone: d.phone,
-      address: {
-        line1: d.address.split('\n')[0] ?? d.address,
-        city: d.city,
-        state: d.region,
-        postal_code: d.postcode,
-        country: d.country,
-      },
+      // The Gift Aid home address, when given (house name or number and postcode, UK).
+      ...(d.address &&
+        d.postcode && {
+          address: { line1: d.address, city: d.city, postal_code: d.postcode, country: UK },
+        }),
     });
     const daily = {
       ...metadata,

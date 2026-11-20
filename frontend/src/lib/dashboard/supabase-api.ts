@@ -9,6 +9,7 @@ import { EVENT_COLUMNS, eventToRow, rowToEvent, type EventRow } from '@/lib/even
 import { MESSAGE_COLUMNS, rowToMessage, type MessageRow } from '@/lib/contact/rows';
 import { khutbahEntrySchema, type KhutbahEntry } from '@/lib/khutbahs/types';
 import { MAILING_COLUMNS, rowToContact, type MailingRow } from '@/lib/mailing-list/rows';
+import { FORM_STEP_COLUMNS, rowToFormStep, type FormStepRow } from './form-steps';
 import { fromRow, PRAYER_DAY_COLUMNS, toRow, type PrayerDayRow } from '@/lib/prayer/rows';
 import { accessToken, getSupabase } from '@/lib/supabase/client';
 import type { DashboardApi } from './api';
@@ -531,6 +532,27 @@ export function createSupabaseDashboardApi(): DashboardApi {
       async remove(id) {
         const { error } = await supabase.from('contact_messages').delete().eq('id', id);
         if (error) fail(error.message);
+      },
+    },
+
+    formSteps: {
+      async list(from, to) {
+        // Supabase returns at most 1,000 rows a request: read the range page by page.
+        const rows: FormStepRow[] = [];
+        for (let start = 0; ; start += 1000) {
+          const { data, error } = await supabase
+            .from('form_steps')
+            .select(FORM_STEP_COLUMNS)
+            .gte('hour', from)
+            .lt('hour', to)
+            .order('id', { ascending: true })
+            .range(start, start + 999)
+            .returns<FormStepRow[]>();
+          if (error) fail(error.message);
+          rows.push(...(data ?? []));
+          if ((data ?? []).length < 1000 || rows.length >= 100_000) break;
+        }
+        return rows.flatMap((r) => rowToFormStep(r) ?? []);
       },
     },
 
