@@ -23,6 +23,7 @@ import {
   suggested,
   type RegularFrequency,
 } from '@/lib/giving/presets';
+import { amountImpactFor } from '@/lib/giving/content';
 import { cn } from '@/lib/utils/cn';
 import { Choice, StepTitle } from './fields';
 
@@ -166,6 +167,11 @@ export function AmountStep({
             error={errors.amount}
             onChange={(amountText) => onChange({ amountText })}
           />
+          <AmountImpact
+            causeId={program.id}
+            presets={presetsFor(program, value.frequency as RegularFrequency)}
+            value={value.amountText}
+          />
         </>
       )}
 
@@ -305,6 +311,38 @@ function DailySummary({ giving, amount }: { giving: DailyGiving; amount: number 
         Nothing is taken today. Your card is saved securely and charged once each {giving.unit} at{' '}
         {time} (UK time), then it stops by itself after the last {giving.unit}.
       </p>
+    </div>
+  );
+}
+
+/**
+ * What the selected tile pays for, and the appeal line underneath (`amountImpact` in
+ * `lib/giving/content.ts`; Masjid Expansion only). A typed amount shows just the appeal line.
+ * Sits under "Other amount", just above Next.
+ */
+function AmountImpact({
+  causeId,
+  presets,
+  value,
+}: {
+  causeId: string;
+  presets: number[];
+  value: string;
+}) {
+  const tile = presets.find((p) => String(p) === value) ?? null;
+  const impact = amountImpactFor(causeId, tile);
+  if (!impact) return null;
+  return (
+    <div className="-mt-7 space-y-1" aria-live="polite">
+      {impact.tile && (
+        <p className="text-lg text-white">
+          <strong className="font-ui font-semibold text-secondary-300">
+            {formatGbp(impact.tile.amount)}
+          </strong>{' '}
+          - {impact.tile.description}
+        </p>
+      )}
+      <p className="text-primary-200">{impact.always}</p>
     </div>
   );
 }
