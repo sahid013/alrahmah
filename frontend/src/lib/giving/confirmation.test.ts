@@ -33,8 +33,9 @@ describe('WhatsApp share', () => {
   it('links to the cause with share tags, without the amount', () => {
     const link = shareLink('https://www.alrahmahmasjid.co.uk', 'masjid-expansion');
     expect(link).toBe(
-      'https://www.alrahmahmasjid.co.uk/donate/masjid-expansion?utm_source=whatsapp&utm_medium=social&utm_campaign=donor_share',
+      'https://www.alrahmahmasjid.co.uk/donate/masjid-expansion?utm_source=whatsapp&utm_medium=donor_share&utm_campaign=make_space',
     );
+    expect(shareLink('https://x.test', 'last-10-nights')).toContain('utm_campaign=last_10_nights');
     const url = whatsappShareUrl(
       'https://www.alrahmahmasjid.co.uk',
       'masjid-expansion',

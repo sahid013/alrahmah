@@ -59,12 +59,17 @@ export const formatLongDate = (at: Date) =>
     .format(at)
     .replace(',', '');
 
+/** utm_campaign per cause for donors' shares (marketing team, November 2026); others: the id. */
+const SHARE_CAMPAIGNS: Record<string, string> = { 'masjid-expansion': 'make_space' };
+
 /**
- * The cause's donation page, tagged so visits from donors' WhatsApp shares show up as such in
- * the dashboard's sources and in analytics.
+ * The cause's donation page, tagged `utm_medium=donor_share`, so donations from donors sharing
+ * the page show up separately from the centre's own WhatsApp links.
  */
 export const shareLink = (siteUrl: string, campaignId: string) =>
-  `${siteUrl}/donate/${campaignId}?utm_source=whatsapp&utm_medium=social&utm_campaign=donor_share`;
+  `${siteUrl}/donate/${campaignId}?utm_source=whatsapp&utm_medium=donor_share&utm_campaign=${
+    SHARE_CAMPAIGNS[campaignId] ?? campaignId.replaceAll('-', '_')
+  }`;
 
 /** WhatsApp's share link with a pre-written message (the amount is never included). */
 export function whatsappShareUrl(siteUrl: string, campaignId: string, causeTitle: string) {
