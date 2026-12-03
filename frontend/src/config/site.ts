@@ -79,7 +79,10 @@ export const siteConfig = {
     /** Donation programmes page (all causes). */
     donations: '/donations',
     appeal: '/appeal',
-    /** Official "Make Space for Rahmah" appeal website (full details). */
+    /**
+     * Official "Make Space for Rahmah" appeal website: the source of /appeal's figures and wording.
+     * Not linked from the site (it leads to Amanahfy until it is redirected; December 2026).
+     */
     appealWebsite: 'https://makespaceforrahmah.com/',
     /**
      * Where the appeal's "Donate now" buttons go: our own Masjid Expansion donation form (client

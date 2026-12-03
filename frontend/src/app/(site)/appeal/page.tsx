@@ -9,9 +9,10 @@ import { siteConfig } from '@/config/site';
 import { buildMetadata } from '@/lib/seo';
 
 /**
- * Short summary of the "Make Space for Rahmah" appeal. Figures and wording come from the
- * official appeal website (siteConfig.links.appealWebsite), which this page promotes for the
- * full details — keep the two in sync when the appeal is updated.
+ * Short summary of the "Make Space for Rahmah" appeal. Figures and wording come from the official
+ * appeal website (siteConfig.links.appealWebsite) — keep the two in sync when the appeal is
+ * updated. The page no longer links there (client request, December 2026: until that site is
+ * redirected it leads to Amanahfy); every button stays on our site.
  */
 export const metadata = buildMetadata({
   title: 'Make Space for Rahmah — Our Appeal',
@@ -20,8 +21,7 @@ export const metadata = buildMetadata({
   path: '/appeal',
 });
 
-const { appealWebsite, appealDonate, impactReports } = siteConfig.links;
-const external = { target: '_blank', rel: 'noopener noreferrer' } as const;
+const { appealDonate, impactReports } = siteConfig.links;
 const step = (i: number) => ({ '--i': i }) as CSSProperties;
 
 const NEED = [
@@ -192,16 +192,12 @@ export default function AppealPage() {
                 <HeartIcon />
                 Donate now
               </ButtonLink>
-              <ButtonLink href={appealWebsite} {...external} variant="outline-light" size="lg">
-                See all ways to give
-                <ArrowRightIcon />
-              </ButtonLink>
             </div>
           </Reveal>
         </Container>
       </section>
 
-      {/* Hadith + hand-off to the full appeal website */}
+      {/* Hadith + final call to donate */}
       <section aria-labelledby="reward-title" className="bg-white py-20 sm:py-24">
         <Container className="flex flex-col items-center text-center">
           <Reveal className="max-w-3xl">
@@ -216,17 +212,17 @@ export default function AppealPage() {
           </Reveal>
           <Reveal order={1} className="mt-12 max-w-2xl">
             <p className="text-lg leading-relaxed text-neutral-500">
-              Read the full story, see the property and find every way to support the appeal on the
-              official Make Space for Rahmah website.
+              Give online in a couple of minutes, one-off or monthly, and add Gift Aid if you are a
+              UK taxpayer. Every gift brings our new home closer.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-4">
-              <ButtonLink href={appealWebsite} {...external} size="lg">
-                Visit makespaceforrahmah.com
-                <ArrowRightIcon />
-              </ButtonLink>
-              <ButtonLink href={appealDonate} variant="outline" size="lg">
+              <ButtonLink href={appealDonate} size="lg">
                 <HeartIcon />
                 Donate now
+              </ButtonLink>
+              <ButtonLink href={impactReports} variant="outline" size="lg">
+                Our impact &amp; vision
+                <ArrowRightIcon />
               </ButtonLink>
             </div>
           </Reveal>
