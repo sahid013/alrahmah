@@ -81,8 +81,11 @@ export const siteConfig = {
     appeal: '/appeal',
     /** Official "Make Space for Rahmah" appeal website (full details). */
     appealWebsite: 'https://makespaceforrahmah.com/',
-    /** Official online donation page for the appeal. */
-    appealDonate: 'https://fundraising.alrahmah.org.uk/makespace',
+    /**
+     * Where the appeal's "Donate" buttons go: our own donation form (client request, December
+     * 2026; formerly the external fundraising.alrahmah.org.uk/makespace page).
+     */
+    appealDonate: '/donate',
     // TODO: replace with the real WhatsApp channel invite link.
     /** The masjid's WhatsApp community (invite link); every WhatsApp button uses it. */
     whatsappChannel: 'https://chat.whatsapp.com/JBmHavm9v7qBeDlEzItaGk',
