@@ -20,7 +20,7 @@ export const metadata = buildMetadata({
   path: '/appeal',
 });
 
-const { appealWebsite, appealDonate } = siteConfig.links;
+const { appealWebsite, appealDonate, impactReports } = siteConfig.links;
 const external = { target: '_blank', rel: 'noopener noreferrer' } as const;
 const step = (i: number) => ({ '--i': i }) as CSSProperties;
 
@@ -87,8 +87,8 @@ export default function AppealPage() {
                 <HeartIcon />
                 Donate now
               </ButtonLink>
-              <ButtonLink href={appealWebsite} {...external} variant="outline-light" size="lg">
-                Full appeal details
+              <ButtonLink href={impactReports} variant="outline-light" size="lg">
+                Our impact &amp; vision
                 <ArrowRightIcon />
               </ButtonLink>
             </div>
