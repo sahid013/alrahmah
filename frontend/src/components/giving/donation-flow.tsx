@@ -9,6 +9,7 @@ import type { DonationProgram } from '@/lib/donations/types';
 import { nextPaymentDate } from '@/lib/giving/confirmation';
 import { readSource } from '@/lib/giving/attribution';
 import { sendFormStep } from '@/lib/giving/form-steps';
+import { measurePageLoad, paymentTimer } from '@/lib/giving/form-timing';
 import { paymentsMode, previewPay, referenceFromSession } from '@/lib/giving/payments';
 import { nextFridayCharge, remainingCharges, type DailyPlan } from '@/lib/giving/schedule';
 import {
@@ -136,6 +137,8 @@ export function DonationFlow({
       { event: 'ViewContent', event_id: `ViewContent-${attempt}`, cause: causeParam(program.id) },
       { once: true },
     );
+    // Speed: the form is usable now (`lib/giving/form-timing.ts`).
+    measurePageLoad(program.id);
     // Once per page load (a new attempt after "Give again" isn't a new page view).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [program.id]);
@@ -193,6 +196,8 @@ export function DonationFlow({
 
   const goTo = (next: number) => {
     navigated.current = true;
+    // Left the payment step before Stripe's form showed (stops only a running timer).
+    if (step === 2 && next < 2) paymentTimer.stop('back');
     setDirection(next >= step ? 1 : -1);
     setStep(next);
     setErrors({});
@@ -224,6 +229,8 @@ export function DonationFlow({
       countStep('details_completed');
       // Without Stripe (preview) the step itself is all there is to show.
       if (!stripeMode) countStep('payment_shown');
+      // Speed: Next → Stripe's payment form on screen.
+      else paymentTimer.start(program.id);
       return goTo(2);
     }
     if (step === 2) {
@@ -382,7 +389,10 @@ export function DonationFlow({
                               captchaToken={captchaToken}
                               onRetry={retry}
                               onPaid={paid}
-                              onShown={() => countStep('payment_shown')}
+                              onShown={() => {
+                                countStep('payment_shown');
+                                paymentTimer.stop('shown');
+                              }}
                             />
                           )}
                         </HumanCheck>

@@ -10,6 +10,7 @@ import { MESSAGE_COLUMNS, rowToMessage, type MessageRow } from '@/lib/contact/ro
 import { khutbahEntrySchema, type KhutbahEntry } from '@/lib/khutbahs/types';
 import { MAILING_COLUMNS, rowToContact, type MailingRow } from '@/lib/mailing-list/rows';
 import { FORM_STEP_COLUMNS, rowToFormStep, type FormStepRow } from './form-steps';
+import { FORM_TIMING_COLUMNS, rowToFormTiming, type FormTimingRow } from './form-timings';
 import { fromRow, PRAYER_DAY_COLUMNS, toRow, type PrayerDayRow } from '@/lib/prayer/rows';
 import { accessToken, getSupabase } from '@/lib/supabase/client';
 import type { DashboardApi } from './api';
@@ -553,6 +554,26 @@ export function createSupabaseDashboardApi(): DashboardApi {
           if ((data ?? []).length < 1000 || rows.length >= 100_000) break;
         }
         return rows.flatMap((r) => rowToFormStep(r) ?? []);
+      },
+    },
+
+    formTimings: {
+      async list(from, to) {
+        const rows: FormTimingRow[] = [];
+        for (let start = 0; ; start += 1000) {
+          const { data, error } = await supabase
+            .from('form_timings')
+            .select(FORM_TIMING_COLUMNS)
+            .gte('hour', from)
+            .lt('hour', to)
+            .order('id', { ascending: true })
+            .range(start, start + 999)
+            .returns<FormTimingRow[]>();
+          if (error) fail(error.message);
+          rows.push(...(data ?? []));
+          if ((data ?? []).length < 1000 || rows.length >= 100_000) break;
+        }
+        return rows.flatMap((r) => rowToFormTiming(r) ?? []);
       },
     },
 

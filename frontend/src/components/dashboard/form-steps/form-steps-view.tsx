@@ -12,6 +12,7 @@ import {
 import { FORM_STEPS } from '@/lib/giving/form-steps';
 import { useDashboardQuery } from '../dashboard-api-provider';
 import { EmptyState, Field, Input, LoadingRows, Panel, td, th } from '../ui';
+import { FormSpeed } from './form-speed';
 
 const day = (d: Date) => d.toISOString().slice(0, 10);
 const addDays = (iso: string, n: number) => {
@@ -101,6 +102,11 @@ export function FormStepsView() {
           </div>
         )}
       </Panel>
+      <FormSpeed
+        from={`${from}T00:00:00Z`}
+        to={`${addDays(to, 1)}T00:00:00Z`}
+        withTest={withTest}
+      />
       <p className="text-sm text-neutral-500">
         Dates and hours are UTC. Each row of the CSV is one step completed: no names, emails, IP
         addresses or cookies. &ldquo;session&rdquo; is a random number for one visit to the form, so

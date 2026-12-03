@@ -11,6 +11,7 @@ import type { ContactMessage, MessageStatus } from '@/lib/contact/types';
 import type { KhutbahEntry } from '@/lib/khutbahs/types';
 import type { MailingContact } from '@/lib/mailing-list/types';
 import type { FormStepRecord } from './form-steps';
+import type { FormTimingRecord } from './form-timings';
 import type { Campaign, DashboardEvent, Donation, DonationQuery, PrayerDay } from './types';
 
 /**
@@ -124,5 +125,12 @@ export interface DashboardApi {
    */
   formSteps: {
     list(from: string, to: string): Promise<FormStepRecord[]>;
+  };
+  /**
+   * The donation form's anonymous speed measurements (Supabase `form_timings`,
+   * `lib/giving/form-timing.ts`): read only, oldest first, between two ISO times (`to` excluded).
+   */
+  formTimings: {
+    list(from: string, to: string): Promise<FormTimingRecord[]>;
   };
 }

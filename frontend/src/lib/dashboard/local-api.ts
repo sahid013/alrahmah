@@ -231,6 +231,11 @@ export function createLocalDashboardApi(): DashboardApi {
         return settle([]);
       },
     },
+    formTimings: {
+      async list() {
+        return settle([]);
+      },
+    },
     messages: {
       async list() {
         return settle([]);

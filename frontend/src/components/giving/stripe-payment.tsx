@@ -10,6 +10,7 @@ import { loadStripe, type Appearance, type Stripe } from '@stripe/stripe-js';
 import { useMemo, useRef, useState } from 'react';
 import { HeartIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
+import { paymentTimer } from '@/lib/giving/form-timing';
 import type { DailyPlan } from '@/lib/giving/schedule';
 import { amountWithFrequency, type DonationRequest } from '@/lib/giving/types';
 import { cn } from '@/lib/utils/cn';
@@ -147,7 +148,13 @@ export function StripePayment({
   // One session per mount; the promises are created once. If the session can't start, both
   // reject and Stripe's provider shows the error.
   const [{ stripe, clientSecret, eventId }] = useState(() => {
+    // Speed (`lib/giving/form-timing.ts`): the CAPTCHA has passed; then the session.
+    paymentTimer.mark('check');
     const session = startSession(request, captchaToken);
+    session.then(
+      () => paymentTimer.mark('session'),
+      () => paymentTimer.stop('error'),
+    );
     return {
       stripe: session.then((s) => loadStripeFor(s.publishableKey)),
       clientSecret: session.then((s) => s.clientSecret),
@@ -274,9 +281,10 @@ function PaymentForm({
             setReady(true);
             onShown?.();
           }}
-          onLoadError={() =>
-            setLoadError('The payment options couldn’t load. Check your connection.')
-          }
+          onLoadError={() => {
+            paymentTimer.stop('error');
+            setLoadError('The payment options couldn’t load. Check your connection.');
+          }}
           onChange={(e) => {
             method.current = e.value.type;
           }}

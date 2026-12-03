@@ -59,6 +59,7 @@ export const PRIVACY_USES: PrivacySection[] = [
     paragraphs: [
       'When you donate, we record how you reached the site: the campaign tags in the link you arrived with (for example from one of our adverts, newsletters or WhatsApp messages), the website you came from and the first page you visited. This is saved with your donation, so we know which appeals reach people. Without your consent to "Donation source" cookies nothing is stored in your browser; the tags are only read from the page you arrive on.',
       'We also count how many people complete each step of the donation form, by the campaign tag they arrived with. These counts are anonymous: they hold the hour, the step, the cause, the campaign tags, how often and whether Gift Aid was added, and a random number for that visit to the form, never your name, email, IP address or a cookie.',
+      'We also measure how quickly the donation form loads and how long the payment step takes to appear, so we can keep it fast on phones. Each measurement holds only the hour, the cause, the times, whether you were on a phone, tablet or computer and your browser’s estimate of the connection type (for example 4G), never your name, email, IP address or a cookie.',
       'Lawful basis: our legitimate interest in knowing which appeals work.',
     ],
   },

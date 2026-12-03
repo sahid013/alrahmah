@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { paymentTimer } from '@/lib/giving/form-timing';
 import { ErrorBox } from './fields';
 import { PaymentLoading } from './payment-loading';
 
@@ -82,11 +83,18 @@ export function HumanCheck({
           size: 'flexible',
           action: 'donate',
           callback: setToken,
-          'error-callback': () => setFailed(true),
+          'error-callback': () => {
+            paymentTimer.stop('error');
+            setFailed(true);
+          },
           'expired-callback': () => setToken(null),
         });
       })
-      .catch(() => !cancelled && setFailed(true));
+      .catch(() => {
+        if (cancelled) return;
+        paymentTimer.stop('error');
+        setFailed(true);
+      });
     return () => {
       cancelled = true;
       if (id) window.turnstile?.remove(id);
